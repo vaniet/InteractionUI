@@ -13,6 +13,8 @@ import ManageOrders from "./component/ManageOrders.jsx";
 import PlayerShow from "./component/PlayerShow.jsx";
 import BlindBoxShowcase from "./component/BlindBoxShowcase.jsx";
 import Header from "./component/Header.jsx";
+import CreateAdvertisement from "./component/CreateAdvertisement.jsx";
+import ManageAdvertisements from "./component/ManageAdvertisements.jsx";
 import { UserProvider } from './contexts/UserContext';
 
 const App = () => {
@@ -27,11 +29,13 @@ const App = () => {
           <Route path="/register" element={<RegisterForm />} />
           <Route path="/mainpage" element={<MainPage />} />
           <Route path="/createseries" element={<CreateSeries />} />
+          <Route path="/createadvertisement" element={<CreateAdvertisement />} />
           <Route path="/series/:id" element={<Series />} />
           <Route path="/editseries" element={<EditSeries />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/orders" element={<OrderDetails />} />
           <Route path="/manageorders" element={<ManageOrders />} />
+          <Route path="/manageadvertisements" element={<ManageAdvertisements />} />
           <Route path="/playershow" element={<PlayerShow />} />
           <Route path="/showcase" element={<BlindBoxShowcase />} />
         </Routes>

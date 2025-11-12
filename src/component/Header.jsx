@@ -123,6 +123,32 @@ const Header = () => {
                         创建盲盒
                     </button>
                     <button
+                        onClick={() => navigate('/createadvertisement')}
+                        style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#52c41a',
+                            fontSize: '16px',
+                            fontWeight: '500',
+                            cursor: 'pointer',
+                            padding: '8px 16px',
+                            borderRadius: '6px',
+                            transition: 'all 0.2s ease',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.target.style.background = 'rgba(82, 196, 26, 0.1)';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.target.style.background = 'none';
+                        }}
+                    >
+                        <span style={{ fontSize: '18px' }}>📰</span>
+                        创建广告
+                    </button>
+                    <button
                         onClick={() => navigate('/editseries')}
                         style={{
                             background: 'none',
@@ -147,6 +173,32 @@ const Header = () => {
                     >
                         <span style={{ fontSize: '18px' }}>⚙️</span>
                         管理盲盒
+                    </button>
+                    <button
+                        onClick={() => navigate('/manageadvertisements')}
+                        style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#eb2f96',
+                            fontSize: '16px',
+                            fontWeight: '500',
+                            cursor: 'pointer',
+                            padding: '8px 16px',
+                            borderRadius: '6px',
+                            transition: 'all 0.2s ease',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.target.style.background = 'rgba(235, 47, 150, 0.1)';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.target.style.background = 'none';
+                        }}
+                    >
+                        <span style={{ fontSize: '18px' }}>📋</span>
+                        管理广告
                     </button>
                     <button
                         onClick={() => navigate('/manageorders')}

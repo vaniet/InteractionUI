@@ -73,8 +73,30 @@ body {
   font-size: 16px;
   transition: all 0.3s ease;
   background-color: white;
+  color: #333;
   box-sizing: border-box;
   /* 内边距和边框包含在宽度内 */
+}
+
+select.input-field {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.41.59L6 5.17 10.59.59 12 2l-6 6-6-6z' fill='%23692748'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+
+.input-field option {
+  color: #333;
+  background: #fff;
+}
+
+.input-field:disabled {
+  background: #f5f5f5;
+  color: #999;
+  cursor: not-allowed;
 }
 
 /* 输入框悬停效果 */
