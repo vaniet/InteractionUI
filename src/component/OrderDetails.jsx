@@ -613,7 +613,7 @@ const OrderDetails = () => {
                                     onClick={selectAllOrders}
                                     disabled={selectedOrders.size === filteredOrders.length}
                                 >
-                                    全选未发货订单
+                                    全选未填信息订单
                                 </button>
                                 <button
                                     className="batch-btn clear-btn"

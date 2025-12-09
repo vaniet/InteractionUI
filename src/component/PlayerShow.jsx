@@ -342,34 +342,39 @@ export default function PlayerShow() {
             <div
                 className="floating-create-btn"
                 onClick={() => setIsCreateModalOpen(true)}
+                onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'scale(1.1)';
+                    e.currentTarget.style.boxShadow = '0 6px 16px rgba(105, 39, 72, 0.4)';
+                    e.currentTarget.style.opacity = '1';
+                }}
+                onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'scale(1)';
+                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(105, 39, 72, 0.3)';
+                    e.currentTarget.style.opacity = '0.9';
+                }}
                 style={{
                     position: 'fixed',
                     right: '30px',
-                    bottom: '30px',
-                    width: '60px',
-                    height: '60px',
-                    borderRadius: '50%',
+                    bottom: '100px', // 上移一些
+                    cursor: 'pointer',
+                    zIndex: 999,
+                    padding: '16px 28px',
                     background: 'linear-gradient(135deg, #692748, #5a1f3d)',
                     color: 'white',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '24px',
-                    cursor: 'pointer',
+                    borderRadius: '0 40px 40px 0',
+                    fontSize: '16px',
+                    fontWeight: 500,
+                    whiteSpace: 'nowrap',
                     boxShadow: '0 4px 12px rgba(105, 39, 72, 0.3)',
                     transition: 'all 0.3s ease',
-                    zIndex: 999
-                }}
-                onMouseEnter={(e) => {
-                    e.target.style.transform = 'scale(1.1)';
-                    e.target.style.boxShadow = '0 6px 16px rgba(105, 39, 72, 0.4)';
-                }}
-                onMouseLeave={(e) => {
-                    e.target.style.transform = 'scale(1)';
-                    e.target.style.boxShadow = '0 4px 12px rgba(105, 39, 72, 0.3)';
+                    opacity: '0.9',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
                 }}
             >
-                ✏️
+                <span style={{ fontSize: '20px' }}>✏️</span>
+                <span>创建玩家秀</span>
             </div>
 
             {/* 创建玩家秀弹窗 */}

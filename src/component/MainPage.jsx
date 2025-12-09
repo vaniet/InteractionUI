@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import ShowAdvertisement from './ShowAdvertisement';
+import pinkyLogo from '../logo/pinky.png';
 
 export default function MainPage() {
     const [seriesList, setSeriesList] = useState([]);
@@ -280,13 +282,33 @@ export default function MainPage() {
                 border: '1px solid rgba(255, 255, 255, 0.2)',
                 boxSizing: 'border-box'
             }}>
-                <h1 style={{ color: '#692748', marginBottom: 32, textAlign: 'center' }}>在售系列</h1>
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '16px',
+                    marginBottom: 32
+                }}>
+                    <img
+                        src={pinkyLogo}
+                        alt="Pinky Logo"
+                        style={{
+                            height: '60px',
+                            width: 'auto',
+                            objectFit: 'contain'
+                        }}
+                    />
+                    <h1 style={{ color: '#692748', margin: 0 }}>在售系列</h1>
+                </div>
+
+                {/* 广告展示区域 */}
+                <ShowAdvertisement />
 
                 {/* 搜索框 */}
                 <div style={{ marginBottom: 24 }}>
                     <div style={{
                         position: 'relative',
-                        maxWidth: '400px',
+                        maxWidth: '600px', // 加长搜索框
                         margin: '0 auto'
                     }}>
                         <input
@@ -298,12 +320,14 @@ export default function MainPage() {
                                 width: '100%',
                                 padding: '12px 16px 12px 60px',
                                 paddingRight: searchTerm ? '44px' : '16px',
-                                border: '2px solid #e8e8e8',
+                                border: '2px solidrgba(232, 232, 232, 0.87)',
                                 borderRadius: '25px',
                                 fontSize: '16px',
                                 outline: 'none',
                                 transition: 'all 0.3s ease',
-                                boxSizing: 'border-box'
+                                boxSizing: 'border-box',
+                                background: 'rgba(255, 255, 255, 0.5)', // 提高透明度
+                                backdropFilter: 'blur(10px)' // 添加毛玻璃效果
                             }}
                             onFocus={(e) => {
                                 e.target.style.borderColor = '#692748';
