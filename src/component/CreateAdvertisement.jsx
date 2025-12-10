@@ -112,16 +112,21 @@ const CreateAdvertisement = () => {
         if (!coverFile) {
             throw new Error('请上传广告封面');
         }
+        // 确保seriesId存在后再上传，避免使用'unknown'
+        if (!form.seriesId) {
+            throw new Error('请先选择关联的盲盒系列');
+        }
         const formData = new FormData();
         formData.append('file', coverFile);
         formData.append('type', 'advertisement');
-        formData.append('name', `ad-${form.seriesId || 'unknown'}`);
+        formData.append('name', `ad-${form.seriesId}`);
         const uploadRes = await fetch('http://localhost:7001/upload/', {
             method: 'POST',
             body: formData
         });
         if (!uploadRes.ok) {
-            throw new Error('广告封面上传失败');
+            const errorData = await uploadRes.json().catch(() => ({}));
+            throw new Error(errorData.message || '广告封面上传失败');
         }
         const uploadData = await uploadRes.json();
         if (!uploadData.url) {
@@ -138,11 +143,15 @@ const CreateAdvertisement = () => {
         setMsg('');
 
         try {
+            // 验证必填字段
             if (!form.seriesId) {
                 throw new Error('请选择关联的盲盒系列');
             }
             if (!form.info.trim()) {
                 throw new Error('请输入广告信息');
+            }
+            if (!coverFile) {
+                throw new Error('请上传广告封面');
             }
 
             const token = localStorage.getItem('token');
@@ -150,6 +159,7 @@ const CreateAdvertisement = () => {
                 throw new Error('登录已过期，请重新登录');
             }
 
+            // 先上传封面，确保seriesId已选择
             const coverPath = await uploadCover();
 
             const payload = {
@@ -167,8 +177,12 @@ const CreateAdvertisement = () => {
                 body: JSON.stringify(payload)
             });
 
+            if (res.status === 401) {
+                throw new Error('登录已过期，请重新登录');
+            }
+
             const data = await res.json();
-            if (data.code === 200 || data.success) {
+            if (data.code === 200 || data.success || data.id) {
                 setMsgType('success');
                 setMsg('广告创建成功');
                 resetForm();
@@ -178,6 +192,7 @@ const CreateAdvertisement = () => {
         } catch (err) {
             setMsgType('error');
             setMsg(err.message || '广告创建失败');
+            console.error('创建广告错误:', err);
         } finally {
             setLoading(false);
         }
@@ -186,7 +201,7 @@ const CreateAdvertisement = () => {
     return (
         <>
             <TopMessage message={msg} type={msgType} onClose={() => setMsg('')} />
-            <div className="fullscreen-gradient-bg" style={{ padding: '20px', paddingTop: '80px', minHeight: '100vh', boxSizing: 'border-box' }}>
+            <div className="fullscreen-gradient-bg" style={{ padding: '20px', paddingTop: '80px', height: 'auto', overflow: 'auto' }}>
                 <div style={{
                     maxWidth: '720px',
                     margin: '0 auto 80px auto',

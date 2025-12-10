@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../contexts/UserContext';
+import './ManageOrders.css';
 
 function TopMessage({ message, type, onClose }) {
     useEffect(() => {
@@ -28,30 +29,13 @@ const ManageAdvertisements = () => {
     const [editForm, setEditForm] = useState({ info: '', seriesId: '' });
     const [coverPreview, setCoverPreview] = useState('');
     const [coverFile, setCoverFile] = useState(null);
-    const [seriesOptions, setSeriesOptions] = useState([]);
-    const [seriesLoading, setSeriesLoading] = useState(true);
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [confirmAction, setConfirmAction] = useState(null);
+    const [confirmMessage, setConfirmMessage] = useState('');
 
     const fileInputRef = useRef(null);
 
     const token = useMemo(() => localStorage.getItem('token'), []);
-
-    useEffect(() => {
-        const fetchSeries = async () => {
-            setSeriesLoading(true);
-            try {
-                const res = await fetch('http://localhost:7001/series/allWithDetail');
-                const data = await res.json();
-                if (data.code === 200 && Array.isArray(data.data)) {
-                    setSeriesOptions(data.data);
-                }
-            } catch (err) {
-                console.error('获取系列失败', err);
-            } finally {
-                setSeriesLoading(false);
-            }
-        };
-        fetchSeries();
-    }, []);
 
     useEffect(() => {
         if (!user || user.role !== 'manager') return;
@@ -116,25 +100,6 @@ const ManageAdvertisements = () => {
         reader.readAsDataURL(file);
     };
 
-    const uploadCoverIfNeeded = async () => {
-        if (!coverFile) return null;
-        const formData = new FormData();
-        formData.append('file', coverFile);
-        formData.append('type', 'advertisement');
-        formData.append('name', `ad-${editingId || 'unknown'}`);
-        const res = await fetch('http://localhost:7001/upload/', {
-            method: 'POST',
-            body: formData
-        });
-        if (!res.ok) {
-            throw new Error('广告封面上传失败');
-        }
-        const data = await res.json();
-        if (!data.url) {
-            throw new Error(data.message || '上传接口未返回文件地址');
-        }
-        return data.url;
-    };
 
     const submitEdit = async () => {
         if (!editingId) return;
@@ -150,23 +115,24 @@ const ManageAdvertisements = () => {
         }
         try {
             setMsg('');
-            const coverPath = await uploadCoverIfNeeded();
-            const payload = {
-                info: editForm.info.trim(),
-                seriesId: Number(editForm.seriesId)
-            };
-            if (coverPath) {
-                payload.cover = coverPath;
+            // 创建FormData，包含文件和其他字段
+            const formData = new FormData();
+            formData.append('info', editForm.info.trim());
+            formData.append('seriesId', editForm.seriesId);
+            if (coverFile) {
+                formData.append('cover', coverFile);
             }
 
             const res = await fetch(`http://localhost:7001/advertisement/update/${editingId}`, {
                 method: 'PUT',
                 headers: {
-                    'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token || ''}`
                 },
-                body: JSON.stringify(payload)
+                body: formData
             });
+            if (res.status === 401) {
+                throw new Error('登录已过期，请重新登录');
+            }
             const data = await res.json();
             if (data.code === 200 || data.success) {
                 setMsgType('success');
@@ -179,57 +145,97 @@ const ManageAdvertisements = () => {
         } catch (err) {
             setMsgType('error');
             setMsg(err.message || '广告更新失败');
+            console.error('更新广告错误:', err);
         }
+    };
+
+    // 显示确认弹窗
+    const showConfirm = (action, message) => {
+        setConfirmAction(() => action);
+        setConfirmMessage(message);
+        setShowConfirmModal(true);
+    };
+
+    // 确认操作
+    const handleConfirm = async () => {
+        if (confirmAction && typeof confirmAction === 'function') {
+            await confirmAction();
+        }
+        setShowConfirmModal(false);
+        setConfirmAction(null);
+        setConfirmMessage('');
+    };
+
+    // 取消确认
+    const handleCancelConfirm = () => {
+        setShowConfirmModal(false);
+        setConfirmAction(null);
+        setConfirmMessage('');
     };
 
     const deleteAdvertisement = async (advertisementId) => {
-        if (!window.confirm('确定要删除该广告吗？')) return;
-        try {
-            const res = await fetch(`http://localhost:7001/advertisement/delete/${advertisementId}`, {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${token || ''}`
+        const ad = ads.find(a => a.id === advertisementId);
+        const adName = ad?.info || `广告ID: ${advertisementId}`;
+        showConfirm(async () => {
+            try {
+                const res = await fetch(`http://localhost:7001/advertisement/delete/${advertisementId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token || ''}`
+                    }
+                });
+                if (res.status === 401) {
+                    throw new Error('登录已过期，请重新登录');
                 }
-            });
-            const data = await res.json();
-            if (data.code === 200 || data.success) {
-                setMsgType('success');
-                setMsg('广告已删除');
-                setAds(prev => prev.filter(ad => ad.id !== advertisementId));
-                if (editingId === advertisementId) {
-                    cancelEditing();
+                const data = await res.json();
+                if (data.code === 200 || data.success) {
+                    setMsgType('success');
+                    setMsg('广告已删除');
+                    setAds(prev => prev.filter(ad => ad.id !== advertisementId));
+                    if (editingId === advertisementId) {
+                        cancelEditing();
+                    }
+                } else {
+                    throw new Error(data.message || '删除广告失败');
                 }
-            } else {
-                throw new Error(data.message || '删除广告失败');
+            } catch (err) {
+                setMsgType('error');
+                setMsg(err.message || '删除广告失败');
+                console.error('删除广告错误:', err);
             }
-        } catch (err) {
-            setMsgType('error');
-            setMsg(err.message || '删除广告失败');
-        }
+        }, `确定要删除广告"${adName}"吗？删除后无法恢复。`);
     };
 
     const toggleListed = async (advertisement) => {
-        try {
-            const res = await fetch(`http://localhost:7001/advertisement/${advertisement.id}/listed`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token || ''}`
-                },
-                body: JSON.stringify({ isListed: !advertisement.isListed })
-            });
-            const data = await res.json();
-            if (data.code === 200 || data.success) {
-                setAds(prev => prev.map(ad => ad.id === advertisement.id ? { ...ad, isListed: !advertisement.isListed } : ad));
-                setMsgType('success');
-                setMsg(!advertisement.isListed ? '广告已上架' : '广告已下架');
-            } else {
-                throw new Error(data.message || '更新广告状态失败');
+        const action = !advertisement.isListed ? '上架' : '下架';
+        const adName = advertisement.info || `广告ID: ${advertisement.id}`;
+        showConfirm(async () => {
+            try {
+                const res = await fetch(`http://localhost:7001/advertisement/${advertisement.id}/listed`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token || ''}`
+                    },
+                    body: JSON.stringify({ isListed: !advertisement.isListed })
+                });
+                if (res.status === 401) {
+                    throw new Error('登录已过期，请重新登录');
+                }
+                const data = await res.json();
+                if (data.code === 200 || data.success) {
+                    setAds(prev => prev.map(ad => ad.id === advertisement.id ? { ...ad, isListed: !advertisement.isListed } : ad));
+                    setMsgType('success');
+                    setMsg(!advertisement.isListed ? '广告已上架' : '广告已下架');
+                } else {
+                    throw new Error(data.message || '更新广告状态失败');
+                }
+            } catch (err) {
+                setMsgType('error');
+                setMsg(err.message || '更新广告状态失败');
+                console.error('更新广告状态错误:', err);
             }
-        } catch (err) {
-            setMsgType('error');
-            setMsg(err.message || '更新广告状态失败');
-        }
+        }, `确定要${action}广告"${adName}"吗？`);
     };
 
     if (!user || user.role !== 'manager') {
@@ -267,7 +273,7 @@ const ManageAdvertisements = () => {
     return (
         <>
             <TopMessage message={msg} type={msgType} onClose={() => setMsg('')} />
-            <div className="fullscreen-gradient-bg" style={{ padding: '20px', paddingTop: '80px', minHeight: '100vh' }}>
+            <div className="fullscreen-gradient-bg" style={{ padding: '20px', paddingTop: '80px', height: 'auto', overflow: 'auto' }}>
                 <div style={{
                     maxWidth: '960px',
                     margin: '0 auto 80px auto',
@@ -410,20 +416,14 @@ const ManageAdvertisements = () => {
                                             <h3 style={{ marginBottom: '16px', color: '#692748', fontSize: '18px' }}>编辑广告</h3>
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                 <div className="form-group">
-                                                    <label>关联系列 *</label>
-                                                    <select
+                                                    <label>关联系列ID *</label>
+                                                    <input
+                                                        type="number"
                                                         className="input-field"
+                                                        placeholder="请输入系列ID"
                                                         value={editForm.seriesId}
                                                         onChange={(e) => setEditForm(prev => ({ ...prev, seriesId: e.target.value }))}
-                                                        disabled={seriesLoading}
-                                                    >
-                                                        <option value="">请选择系列</option>
-                                                        {seriesOptions.map(series => (
-                                                            <option key={series.id} value={series.id}>
-                                                                {series.name}
-                                                            </option>
-                                                        ))}
-                                                    </select>
+                                                    />
                                                 </div>
                                                 <div className="form-group">
                                                     <label>广告封面</label>
@@ -496,6 +496,20 @@ const ManageAdvertisements = () => {
                     )}
                 </div>
             </div>
+
+            {/* 确认弹窗 */}
+            {showConfirmModal && (
+                <div className="confirm-modal-overlay" onClick={handleCancelConfirm}>
+                    <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
+                        <h3 className="confirm-modal-title">确认操作</h3>
+                        <p className="confirm-modal-message">{confirmMessage}</p>
+                        <div className="confirm-modal-actions">
+                            <button className="confirm-modal-btn confirm-modal-yes" onClick={handleConfirm}>确认</button>
+                            <button className="confirm-modal-btn confirm-modal-no" onClick={handleCancelConfirm}>取消</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 };
